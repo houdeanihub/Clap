@@ -1,0 +1,141 @@
+name: Clap bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  # Azahar version used as the 3DS core. Change it to update the core.
+  AZAHAR_REF: "2127.1"
+  # Bump to force a rebuild of the cached core.
+  CORE_CACHE_VERSION: "1"
+
+jobs:
+  core:
+    name: Azahar-Kern für iOS
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - name: Kern aus dem Cache holen
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: core-out
+          key: azahar-ios-${{ env.AZAHAR_REF }}-v${{ env.CORE_CACHE_VERSION }}
+
+      - name: Azahar herunterladen
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: azahar-emu/azahar
+          ref: ${{ env.AZAHAR_REF }}
+          path: azahar
+          submodules: recursive
+
+      - name: Kern bauen
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: azahar
+        run: |
+          cmake . -B build/ios \
+            -DENABLE_LIBRETRO=ON \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_C_FLAGS=-DIOS -DCMAKE_CXX_FLAGS=-DIOS -DIOS=ON \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCITRA_USE_PRECOMPILED_HEADERS=OFF \
+            -DENABLE_OPT=OFF
+          cmake --build build/ios --target citra_libretro --config Release -j "$(sysctl -n hw.ncpu)"
+
+      - name: Kern als Framework verpacken
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          DYLIB=$(find azahar/build/ios -name 'azahar_libretro*.dylib' | head -n 1)
+          echo "Gefunden: $DYLIB"
+          test -n "$DYLIB"
+          otool -L "$DYLIB"
+          FW=core-out/Azahar.framework
+          mkdir -p "$FW"
+          cp "$DYLIB" "$FW/Azahar"
+          strip -x "$FW/Azahar"
+          install_name_tool -id @rpath/Azahar.framework/Azahar "$FW/Azahar"
+          cat > "$FW/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>Azahar</string>
+            <key>CFBundleIdentifier</key><string>com.houdeanihub.clap.azahar</string>
+            <key>CFBundleName</key><string>Azahar</string>
+            <key>CFBundlePackageType</key><string>FMWK</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+            <key>MinimumOSVersion</key><string>14.0</string>
+          </dict>
+          </plist>
+          PLIST
+          ls -la "$FW"
+
+      - name: Kern hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: azahar-core
+          path: core-out
+          retention-days: 7
+
+  app:
+    name: Clap-App
+    needs: core
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kern holen
+        uses: actions/download-artifact@v4
+        with:
+          name: azahar-core
+          path: Frameworks
+
+      - name: Xcode-Projekt erzeugen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: App bauen
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Clap.xcodeproj \
+            -scheme Clap \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unused|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-iphoneos/Clap.app
+
+      - name: IPA packen
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Clap.app Payload/
+          zip -qry Clap.ipa Payload
+          ls -la Clap.ipa
+
+      - name: IPA hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clap-ipa
+          path: Clap.ipa
+          retention-days: 30
+
+      - name: Build-Log hochladen (bei Fehler)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log

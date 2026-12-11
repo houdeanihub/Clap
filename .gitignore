@@ -1,0 +1,21 @@
+# Xcode
+Clap.xcodeproj/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+Payload/
+*.ipa
+
+# Built core (comes from CI)
+Frameworks/
+
+# Never commit games or system files
+*.3ds
+*.cci
+*.cxi
+*.cia
+*.3dsx
+
+.DS_Store
+Thumbs.db
