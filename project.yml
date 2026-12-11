@@ -2,7 +2,7 @@ name: Clap
 options:
   bundleIdPrefix: com.houdeanihub
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "16.4"
   createIntermediateGroups: true
 
 settings:
