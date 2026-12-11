@@ -1,0 +1,21 @@
+name: Runner-Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/test.yml"]
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Linux-Server funktioniert"
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "Mac-Server funktioniert"
+          sw_vers
+          xcodebuild -version
