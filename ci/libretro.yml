@@ -49,6 +49,7 @@ targets:
           - $(DEPS_DIR)
           - $(DEPS_DIR)/SPIRV-Cross
           - $(DEPS_DIR)/glslang
+          - $(DEPS_DIR)/glslang/glslang
           - $(DEPS_DIR)/glslang/glslang/glslang/Public
           - $(DEPS_DIR)/glslang/glslang/glslang/MachineIndependent
           - $(DEPS_DIR)/glslang/glslang/SPIRV
@@ -87,6 +88,7 @@ targets:
       - sdk: CoreText.framework
       - sdk: CoreVideo.framework
       - sdk: CoreHaptics.framework
+      - sdk: CoreImage.framework
       - sdk: CFNetwork.framework
       - sdk: GameController.framework
       - sdk: GLKit.framework
