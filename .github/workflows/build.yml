@@ -12,7 +12,7 @@ env:
   # Manic EMU commit that provides the Azahar 3DS core (azahar.libretro.framework).
   MANIC_SHA: 083254ea2be2195fec5035bdf88dbc61a8b67ead
   # Bump to force a rebuild of the cached parts.
-  CACHE_VERSION: "1"
+  CACHE_VERSION: "2"
 
 jobs:
   libretro:
@@ -43,12 +43,17 @@ jobs:
           brew install xcodegen
           cd ci
           xcodegen generate --spec libretro.yml
-          set -o pipefail
-          xcodebuild -project Libretro.xcodeproj -target Libretro -configuration Release \
+          if ! xcodebuild -project Libretro.xcodeproj -target Libretro -configuration Release \
             -sdk iphoneos ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            SYMROOT="$PWD/build" build 2>&1 | tee ../libretro-build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Release-iphoneos/Libretro.framework
+            SYMROOT="$PWD/build" build > ../libretro-build.log 2>&1; then
+            echo "::error::Libretro-Build fehlgeschlagen"
+            grep -E "error:|Undefined symbol|ld: " ../libretro-build.log | head -60
+            tail -40 ../libretro-build.log
+            exit 1
+          fi
+          grep -E "BUILD SUCCEEDED" ../libretro-build.log
+          test -f build/Release-iphoneos/Libretro.framework/Libretro
 
       - name: Verpacken
         if: steps.cache.outputs.cache-hit != 'true'
@@ -67,11 +72,12 @@ jobs:
           path: out-libretro
           retention-days: 7
 
-      - name: Build-Log hochladen (bei Fehler)
-        if: failure()
+      - name: Build-Log hochladen
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: libretro-build-log
+          if-no-files-found: ignore
           path: libretro-build.log
 
   core:
@@ -142,8 +148,7 @@ jobs:
 
       - name: App bauen
         run: |
-          set -o pipefail
-          xcodebuild \
+          if ! xcodebuild \
             -project Clap.xcodeproj \
             -scheme Clap \
             -configuration Release \
@@ -151,8 +156,18 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/Clap.app
+            build > xcodebuild.log 2>&1; then
+            echo "::error::App-Build fehlgeschlagen"
+            grep -E "error:|Undefined symbol|ld: " xcodebuild.log | head -60
+            tail -40 xcodebuild.log
+            exit 1
+          fi
+          APP=build/Build/Products/Release-iphoneos/Clap.app
+          test -f "$APP/Clap"
+          test -f "$APP/Info.plist"
+          test -f "$APP/Frameworks/Libretro.framework/Libretro"
+          test -f "$APP/Frameworks/azahar.libretro.framework/azahar.libretro"
+          ls -la "$APP" "$APP/Frameworks"
 
       - name: IPA packen
         run: |
@@ -160,6 +175,7 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Clap.app Payload/
           zip -qry Clap.ipa Payload
           ls -la Clap.ipa
+          test "$(stat -f%z Clap.ipa)" -gt 1000000
 
       - name: IPA hochladen
         uses: actions/upload-artifact@v4
@@ -168,9 +184,10 @@ jobs:
           path: Clap.ipa
           retention-days: 30
 
-      - name: Build-Log hochladen (bei Fehler)
-        if: failure()
+      - name: Build-Log hochladen
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-log
+          if-no-files-found: ignore
           path: xcodebuild.log
