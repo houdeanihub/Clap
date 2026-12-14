@@ -18,6 +18,11 @@ targets:
     platform: iOS
     sources:
       - path: Clap
+        excludes:
+          # Old self-made frontend (version 1), replaced by Libretro.framework.
+          - "Core/**"
+          - "Emulation/AudioOutput.swift"
+          - "Emulation/JIT.swift"
     info:
       path: Clap/Info.plist
       properties:
@@ -30,6 +35,9 @@ targets:
         UIAppFonts: [Outfit.ttf]
         UIRequiresFullScreen: true
         UIStatusBarStyle: UIStatusBarStyleLightContent
+        GCSupportsControllerUserInteraction: true
+        NSMicrophoneUsageDescription: Manche 3DS-Spiele nutzen das Mikrofon (z. B. zum Pusten).
+        NSMotionUsageDescription: Manche 3DS-Spiele nutzen den Bewegungssensor.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -42,15 +50,22 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.houdeanihub.clap
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1,2"
-        SWIFT_OBJC_BRIDGING_HEADER: Clap/Core/Clap-Bridging-Header.h
-        GCC_C_LANGUAGE_STANDARD: gnu11
-        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        SWIFT_OBJC_BRIDGING_HEADER: Clap/Clap-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/Frameworks/LibretroHeaders"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/Frameworks/MoltenVK.framework"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     dependencies:
-      - framework: Frameworks/Azahar.framework
+      - framework: Frameworks/Libretro.framework
+        embed: true
+        codeSign: false
+      - framework: Frameworks/MoltenVK.framework
+        embed: true
+        link: false
+        codeSign: false
+      - framework: Frameworks/azahar.libretro.framework
         embed: true
         link: false
         codeSign: false

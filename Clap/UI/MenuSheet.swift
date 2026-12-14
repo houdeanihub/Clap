@@ -81,11 +81,11 @@ struct MenuSheet: View {
                 .padding(.top, 14)
 
                 label("Leistung")
+                Text("Grafik: Vulkan (MoltenVK)")
+                    .font(.outfit(14)).foregroundColor(Theme.muted)
                 Text(emulator.jitActive
                      ? "JIT aktiv"
-                     : "JIT nicht aktiv – der Emulator läuft im langsameren Interpreter-Modus.")
-                    .font(.outfit(14)).foregroundColor(Theme.muted)
-                Text(String(format: "%.0f FPS", emulator.fps))
+                     : "JIT nicht aktiv – die CPU läuft im schnellen Interpreter.")
                     .font(.outfit(14)).foregroundColor(Theme.muted)
 
                 HStack(spacing: 10) {

@@ -14,15 +14,25 @@ enum Theme {
 }
 
 struct Skin {
-    let background: Color
+    /// Controller body, top and bottom of the gradient.
+    let body: Color
+    let body2: Color
     let button: Color
     let ink: Color
+    /// Dark ring around buttons.
+    let rim: Color
+
+    var background: Color { body }
 
     static let all: [(key: String, name: String, skin: Skin)] = [
-        ("graphit", "Graphit", Skin(background: Color(hex: 0x15171C), button: Color(hex: 0x2B2F38), ink: Color(hex: 0xE8EAEE))),
-        ("koralle", "Koralle", Skin(background: Color(hex: 0x2A1210), button: Color(hex: 0xFF6B57), ink: Color(hex: 0x2A1210))),
-        ("eis", "Eis", Skin(background: Color(hex: 0x0C2230), button: Color(hex: 0x1F4A61), ink: Color(hex: 0xBFE9FF))),
-        ("kreide", "Kreide", Skin(background: Color(hex: 0xE7E3DA), button: Color(hex: 0xFBFAF7), ink: Color(hex: 0x2A2D33))),
+        ("graphit", "Graphit", Skin(body: Color(hex: 0x1D1E22), body2: Color(hex: 0x151619), button: Color(hex: 0x27282D),
+                                    ink: Color(hex: 0xC4C7CD), rim: Color(hex: 0x0C0D0F))),
+        ("koralle", "Koralle", Skin(body: Color(hex: 0x3B1814), body2: Color(hex: 0x2A100D), button: Color(hex: 0x4B1F1A),
+                                    ink: Color(hex: 0xFFD6CF), rim: Color(hex: 0x160706))),
+        ("eis", "Eis", Skin(body: Color(hex: 0x14334D), body2: Color(hex: 0x0C2236), button: Color(hex: 0x1B4262),
+                            ink: Color(hex: 0xCFEAFF), rim: Color(hex: 0x06121D))),
+        ("kreide", "Kreide", Skin(body: Color(hex: 0xE9E5DD), body2: Color(hex: 0xD8D3C9), button: Color(hex: 0xF8F6F1),
+                                  ink: Color(hex: 0x3A3D44), rim: Color(hex: 0xBDB7AB))),
     ]
 
     static func named(_ key: String) -> Skin {
