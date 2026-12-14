@@ -126,7 +126,7 @@ final class Emulator: ObservableObject {
 
         core.updateLibretroConfig("savefile_directory", value: Paths.threeDS.path)
         core.updateLibretroConfig("system_directory", value: Paths.system.path)
-        core.updateCoreConfig("Azahar", configs: [
+        core.updateConfig("Azahar", configs: [
             "citra_use_cpu_jit": jitActive ? "enabled" : "disabled",
             "citra_use_fastinterp": "enabled",
             "citra_layout_option": "custom",
