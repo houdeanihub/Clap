@@ -43,6 +43,12 @@ targets:
         GCSupportsControllerUserInteraction: true
         NSMicrophoneUsageDescription: Manche 3DS-Spiele nutzen das Mikrofon (z. B. zum Pusten).
         NSMotionUsageDescription: Manche 3DS-Spiele nutzen den Bewegungssensor.
+        NSCameraUsageDescription: Manche 3DS-Spiele nutzen die Kamera (z. B. für QR-Codes oder Fotos).
+        NSPhotoLibraryUsageDescription: Damit du Cover-Bilder und Screenshots auswählen und speichern kannst.
+        NSPhotoLibraryAddUsageDescription: Damit Clap Screenshots in deinen Fotos speichern kann.
+        NSLocationWhenInUseUsageDescription: Wird von der Emulator-Laufzeit angefragt, Clap nutzt deinen Standort nicht.
+        NSBluetoothAlwaysUsageDescription: Für Bluetooth-Controller.
+        NSLocalNetworkUsageDescription: Für lokale Verbindungen zwischen Geräten.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
