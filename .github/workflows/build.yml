@@ -121,6 +121,8 @@ jobs:
     needs: [libretro, core]
     runs-on: macos-15-intel
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -156,6 +158,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="0.2.${{ github.run_number }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             build > xcodebuild.log 2>&1; then
             echo "::error::App-Build fehlgeschlagen"
             grep -E "error:|Undefined symbol|ld: " xcodebuild.log | head -60
@@ -183,6 +186,53 @@ jobs:
           name: Clap-ipa
           path: Clap.ipa
           retention-days: 30
+
+      - name: Für AltStore veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 0.2.${{ github.run_number }}
+          BUILD: ${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="build-$BUILD"
+          gh release create "$TAG" Clap.ipa --repo "$REPO" --title "Clap $VERSION" \
+            --notes "Automatischer Build $VERSION ($(git log -1 --format=%s))" --latest
+          SIZE=$(stat -f%z Clap.ipa)
+          python3 - <<PY
+          import json, datetime, os
+          repo = os.environ["REPO"]
+          source = {
+            "name": "Clap",
+            "identifier": "com.houdeanihub.clap.source",
+            "sourceURL": f"https://github.com/{repo}/releases/download/altstore-source/source.json",
+            "apps": [{
+              "name": "Clap",
+              "bundleIdentifier": "com.houdeanihub.clap",
+              "developerName": "Dean",
+              "subtitle": "3DS-Emulator",
+              "localizedDescription": "Eigener 3DS-Emulator mit Azahar-Kern.",
+              "iconURL": "https://github.com/" + repo.split("/")[0] + ".png",
+              "tintColor": "FF6B57",
+              "versions": [{
+                "version": os.environ["VERSION"],
+                "buildVersion": os.environ["BUILD"],
+                "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "localizedDescription": "Neuer Build " + os.environ["VERSION"],
+                "downloadURL": f"https://github.com/{repo}/releases/download/build-{os.environ['BUILD']}/Clap.ipa",
+                "size": int("$SIZE"),
+                "minOSVersion": "16.4"
+              }],
+              "appPermissions": {"entitlements": [], "privacy": {}}
+            }],
+            "news": []
+          }
+          json.dump(source, open("source.json", "w"), indent=2)
+          PY
+          cat source.json
+          gh release view altstore-source --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create altstore-source --repo "$REPO" --title "AltStore-Quelle" \
+              --notes "Diese Quelle in AltStore hinzufügen: https://github.com/$REPO/releases/download/altstore-source/source.json" --latest=false
+          gh release upload altstore-source source.json --repo "$REPO" --clobber
 
       - name: Build-Log hochladen
         if: always()
