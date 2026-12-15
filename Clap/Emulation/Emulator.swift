@@ -136,11 +136,15 @@ final class Emulator: ObservableObject {
         core.updateLibretroConfig("joypad_autoconfig_dir", value: Paths.libretro.appendingPathComponent("autoconfig").path)
         core.updateLibretroConfig("input_joypad_driver", value: "manic")
         core.updateLibretroConfig("input_autodetect_enable", value: "true")
+        core.updateLibretroConfig("input_auto_game_focus", value: "1")
         core.updateConfig("Azahar", configs: [
             "citra_use_cpu_jit": jitActive ? "enabled" : "disabled",
             "citra_use_fastinterp": "enabled",
             "citra_layout_option": "custom",
             "citra_use_virtual_sd": "enabled",
+            // Wie Manic: Eingaben kommen vom Frontend (Bildschirmtasten), Touch aktiv
+            "citra_input_type": "frontend",
+            "citra_touch_touchscreen": "enabled",
         ], reload: false)
 
         let vc = core.start(withCustomSaveDir: Paths.threeDS.path)
