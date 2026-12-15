@@ -21,6 +21,7 @@ enum Paths {
         let fm = FileManager.default
         for dir in [games, covers, states, threeDS, system, libretro,
                     libretro.appendingPathComponent("info"),
+                    libretro.appendingPathComponent("autoconfig"),
                     libretro.appendingPathComponent("config/Azahar")] {
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         }
@@ -29,6 +30,12 @@ enum Paths {
             let dest = libretro.appendingPathComponent("info/azahar_libretro.info")
             try? fm.removeItem(at: dest)
             try? fm.copyItem(at: info, to: dest)
+        }
+        // Button mapping for the on-screen controller ("Manic Controller") – always refresh.
+        if let pad = Bundle.main.url(forResource: "ManicController", withExtension: "cfg") {
+            let dest = libretro.appendingPathComponent("autoconfig/ManicController.cfg")
+            try? fm.removeItem(at: dest)
+            try? fm.copyItem(at: pad, to: dest)
         }
         // Default core options – only the first time, so later changes are kept.
         let opt = libretro.appendingPathComponent("config/Azahar/Azahar.opt")
@@ -126,6 +133,9 @@ final class Emulator: ObservableObject {
 
         core.updateLibretroConfig("savefile_directory", value: Paths.threeDS.path)
         core.updateLibretroConfig("system_directory", value: Paths.system.path)
+        core.updateLibretroConfig("joypad_autoconfig_dir", value: Paths.libretro.appendingPathComponent("autoconfig").path)
+        core.updateLibretroConfig("input_joypad_driver", value: "manic")
+        core.updateLibretroConfig("input_autodetect_enable", value: "true")
         core.updateConfig("Azahar", configs: [
             "citra_use_cpu_jit": jitActive ? "enabled" : "disabled",
             "citra_use_fastinterp": "enabled",
