@@ -12,6 +12,11 @@ settings:
     CODE_SIGNING_REQUIRED: "NO"
     CODE_SIGN_IDENTITY: ""
 
+packages:
+  PLzmaSDK:
+    url: https://github.com/OlehKulykov/PLzmaSDK
+    revision: d42ec415ffa0fa45bafd09b9e36e7bf8dfc6c136
+
 targets:
   Clap:
     type: application
@@ -58,6 +63,7 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/Frameworks/MoltenVK.framework"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     dependencies:
+      - package: PLzmaSDK
       - framework: Frameworks/Libretro.framework
         embed: true
         codeSign: false

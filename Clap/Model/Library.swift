@@ -24,6 +24,11 @@ final class Library: ObservableObject {
     @Published private(set) var coverVersion = 0
 
     static let extensions: Set<String> = ["3ds", "cci", "cxi", "3dsx", "app", "elf", "axf", "zcci", "zcxi", "z3dsx"]
+    /// Archives that are unpacked on import.
+    static let archives: Set<String> = ["7z"]
+
+    /// True while a .7z archive is being unpacked.
+    @Published private(set) var unpacking = false
 
     private var meta: [String: GameMeta] = [:]
 
@@ -36,6 +41,11 @@ final class Library: ObservableObject {
 
     func refresh() {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: Paths.games.path)) ?? []
+        // .7z archives copied in via the Files app are unpacked in the background.
+        let archives = files.filter { Self.archives.contains(($0 as NSString).pathExtension.lowercased()) }
+        if !archives.isEmpty && !unpacking {
+            Task { await unpackInPlace(archives.map { Paths.games.appendingPathComponent($0) }) }
+        }
         games = files
             .filter { Self.extensions.contains(($0 as NSString).pathExtension.lowercased()) }
             .map { file in
@@ -61,20 +71,44 @@ final class Library: ObservableObject {
         return n.isEmpty ? file : n
     }
 
-    /// Copies picked files into the library. Returns how many were added.
+    /// Copies picked files into the library; .7z archives are unpacked. Returns how many games were added.
     @discardableResult
-    func importFiles(_ urls: [URL]) -> Int {
+    func importFiles(_ urls: [URL]) async -> Int {
         var added = 0
+        let allowed = Self.extensions
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard Self.extensions.contains(url.pathExtension.lowercased()) else { continue }
-            let target = Paths.games.appendingPathComponent(url.lastPathComponent)
-            try? FileManager.default.removeItem(at: target)
-            if (try? FileManager.default.copyItem(at: url, to: target)) != nil { added += 1 }
+            let ext = url.pathExtension.lowercased()
+            if Self.archives.contains(ext) {
+                unpacking = true
+                let found = (try? await Task.detached {
+                    try ArchiveExtractor.extract7z(url, into: Paths.games, allowed: allowed)
+                }.value) ?? []
+                unpacking = false
+                added += found.count
+            } else if allowed.contains(ext) {
+                let target = Paths.games.appendingPathComponent(url.lastPathComponent)
+                try? FileManager.default.removeItem(at: target)
+                if (try? FileManager.default.copyItem(at: url, to: target)) != nil { added += 1 }
+            }
         }
         refresh()
         return added
+    }
+
+    /// Unpacks archives that already sit in the Games folder and removes them afterwards.
+    private func unpackInPlace(_ archives: [URL]) async {
+        unpacking = true
+        let allowed = Self.extensions
+        for archive in archives {
+            let found = (try? await Task.detached {
+                try ArchiveExtractor.extract7z(archive, into: Paths.games, allowed: allowed)
+            }.value) ?? []
+            if !found.isEmpty { try? FileManager.default.removeItem(at: archive) }
+        }
+        unpacking = false
+        refresh()
     }
 
     func markPlayed(_ game: Game) {

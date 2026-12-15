@@ -48,7 +48,18 @@ struct LibraryView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 40)
             }
-            if let notice {
+            if library.unpacking {
+                VStack {
+                    Spacer()
+                    HStack(spacing: 10) {
+                        ProgressView().tint(Theme.bg)
+                        Text("Entpacke 7z … das kann etwas dauern").font(.outfit(14, .semibold)).foregroundColor(Theme.bg)
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Capsule().fill(Theme.ink))
+                    .padding(.bottom, 24)
+                }
+            } else if let notice {
                 VStack {
                     Spacer()
                     Text(notice).font(.outfit(14, .semibold)).foregroundColor(Theme.bg)
@@ -64,8 +75,10 @@ struct LibraryView: View {
         .onAppear { library.refresh() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case let .success(urls) = result else { return }
-            let n = library.importFiles(urls)
-            show(n == 0 ? "Keine 3DS-Datei erkannt (.3ds, .cci, .cxi …)" : n == 1 ? "Spiel hinzugefügt" : "\(n) Spiele hinzugefügt")
+            Task {
+                let n = await library.importFiles(urls)
+                show(n == 0 ? "Keine 3DS-Datei erkannt (.3ds, .cci, .7z …)" : n == 1 ? "Spiel hinzugefügt" : "\(n) Spiele hinzugefügt")
+            }
         }
         .fullScreenCover(item: $playing) { game in
             GameView(game: game).environmentObject(settings).environmentObject(library)
@@ -139,7 +152,7 @@ struct LibraryView: View {
         VStack(spacing: 10) {
             Text(query.isEmpty ? "Noch keine Spiele" : "Nichts gefunden.").font(.outfit(18, .semibold))
             if query.isEmpty {
-                Text("Tippe auf „+ Spiel“ oder lege deine eigenen .3ds-Dateien in der Dateien-App unter Auf meinem iPhone → Clap → Games ab.")
+                Text("Tippe auf „+ Spiel“ oder lege deine eigenen .3ds- oder .7z-Dateien in der Dateien-App unter Auf meinem iPhone → Clap → Games ab.")
                     .font(.outfit(14)).foregroundColor(Theme.muted).multilineTextAlignment(.center)
             }
         }
